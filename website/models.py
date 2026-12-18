@@ -309,6 +309,7 @@ class LevelUpRegistration(models.Model):
         ('sep16', 'Wednesday, September 16, 2026'),
         ('oct21', 'Wednesday, October 21, 2026'),
         ('nov18', 'Wednesday, November 18, 2026'),
+        ('feb17', 'Wednesday, February 17, 2027'),
     ]
 
     HELP_CHOICES = [

@@ -1,14 +1,14 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}LevelUp: go from vibe coding to live in production | {{ event.short_dates }}{% endblock %}
+{% block title %}LevelUp: {{ event.theme }} | {{ event.short_dates }}{% endblock %}
 {% block meta_description %}Two hours, live, with engineers who ship. Bring the build that is not in production yet and leave with it moving. Free for nonprofits.{% endblock %}
-{% block og_title %}LevelUp: go from vibe coding to live in production. {{ event.short_dates }}, 7 to 9am PT{% endblock %}
+{% block og_title %}LevelUp: {{ event.theme }}. {{ event.short_dates }}, 8 to 10am Arizona, 7 to 9am PT{% endblock %}
 {% block og_description %}A live build workshop with LinkedTrust engineers. Bring what is stuck, leave with it moving. Free for nonprofits.{% endblock %}
 {% block og_image %}https://linkedtrust.us{% static 'img/levelup/levelup-banner-1200x627.png' %}{% endblock %}
 {% block og_image_height %}627{% endblock %}
-{% block og_image_alt %}LevelUp live workshop with LinkedTrust engineers, {{ event.date_label }}, 7:00 to 9:00 am PT{% endblock %}
-{% block twitter_title %}LevelUp: go from vibe coding to live in production. {{ event.short_dates }}, 7 to 9am PT{% endblock %}
+{% block og_image_alt %}LevelUp: {{ event.theme }}, live workshop with LinkedTrust engineers, {{ event.date_label }}, {{ event.time_label }}{% endblock %}
+{% block twitter_title %}LevelUp: {{ event.theme }}. {{ event.short_dates }}, 8 to 10am Arizona, 7 to 9am PT{% endblock %}
 {% block twitter_description %}A live build workshop with LinkedTrust engineers. Bring what is stuck and leave with it moving.{% endblock %}
 {% block twitter_image %}https://linkedtrust.us{% static 'img/levelup/levelup-banner-1200x627.png' %}{% endblock %}
 
@@ -414,11 +414,11 @@ fieldset.lu-field { border: 0; padding: 0; margin-inline: 0; }
 <section class="lu-hero" aria-labelledby="lu-title">
     <div class="lu-hero-inner{% if levelup_badges %} has-badge{% endif %}">
         <div class="lu-hero-main">
-        <p class="lu-kicker">Live workshop with LinkedTrust engineers</p>
+        <p class="lu-kicker">{{ event.theme }}: live workshop with LinkedTrust engineers</p>
         <h1 id="lu-title">Go from vibe coding <span>to live in production.</span></h1>
-        <p class="lu-hero-lede">Two hours in a small group with engineers who do infra, DevOps and product for a living. Bring the thing that is stuck. Leave with it moving.</p>
+        <p class="lu-hero-lede">Two hours in a small group with engineers who do infra, DevOps and product for a living. Bring the subscription you want to drop, or the thing that is stuck. Leave with it moving.</p>
         <dl class="lu-when">
-            <div><dt>Dates</dt><dd>{% for s in event.sessions %}{{ s.date_label }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</dd></div>
+            <div><dt>{% if event.sessions|length > 1 %}Dates{% else %}Date{% endif %}</dt><dd>{% for s in event.sessions %}{{ s.date_label }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</dd></div>
             <div><dt>Time</dt><dd>{{ event.time_label }}</dd></div>
             <div><dt>Where</dt><dd>Online<br>small breakout rooms</dd></div>
             <div><dt>Cost</dt><dd>{{ event.price }}<br>free for nonprofits</dd></div>
@@ -457,6 +457,7 @@ fieldset.lu-field { border: 0; padding: 0; margin-inline: 0; }
                 <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span>You have an idea and AI already told you how to build it, but it is still not live, robust, or scalable.</span></li>
                 <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span>You run a small business or nonprofit whose site was built years ago and the bar has moved.</span></li>
                 <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span>You started a project, a launch or a campaign and stalled at the last technical steps.</span></li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span>You pay every month for software you could own, and want off it.</span></li>
             </ul>
         </section>
 

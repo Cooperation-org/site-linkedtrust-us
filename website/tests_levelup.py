@@ -29,7 +29,7 @@ def payload(**over):
         'help_with_other': '',
         'wants_checkin': 'on',
         'tier': 'free_nonprofit',
-        'session': 'oct21',
+        'session': 'feb17',
         'code': '',
         'company_fax': '',
     }
@@ -47,7 +47,7 @@ class LevelUpPageTests(TestCase):
         self.assertContains(r, 'Save your seat')
         self.assertContains(r, 'name="help_with"')
         self.assertContains(r, 'Where did you hear about us?')
-        self.assertContains(r, 'Wednesday, October 21, 2026')
+        self.assertContains(r, 'Wednesday, February 17, 2027')
         self.assertContains(r, 'multipart/form-data')
         self.assertContains(r, 'levelup-banner-1200x627.png')
         self.assertContains(r, 'levelup-qr.png')
@@ -77,14 +77,14 @@ class LevelUpPageTests(TestCase):
         self.assertIn('Ada Labs', team.subject)
         self.assertIn('1-1 check-in: yes', team.body)
         self.assertEqual(attendee.to, ['ada@example.org'])
-        self.assertIn('7:00 to 9:00 am PT', attendee.body)
+        self.assertIn('8:00 to 10:00 am Arizona time (7:00 to 9:00 am PT)', attendee.body)
         self.assertIn('1-1 check-in', attendee.body)
         self.assertEqual(len(attendee.attachments), 1)
         calendar_name, calendar_body, calendar_type = attendee.attachments[0]
-        self.assertEqual(calendar_name, 'levelup-oct21.ics')
+        self.assertEqual(calendar_name, 'levelup-feb17.ics')
         if isinstance(calendar_body, bytes):
             calendar_body = calendar_body.decode()
-        self.assertIn('DTSTART:20261021T140000Z', calendar_body)
+        self.assertIn('DTSTART:20270217T150000Z', calendar_body)
         self.assertIn('text/calendar', calendar_type)
 
     def test_thanks_page_uses_session(self):
@@ -315,15 +315,34 @@ class LevelUpPageTests(TestCase):
 @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
                    LEVELUP_STRIPE_PAYMENT_LINK='', LEVELUP_NOTIFY_EMAIL='connect@linkedtrust.us')
 class LevelUpSessionTests(TestCase):
-    """Both sittings are offered, and the one picked drives the emails and the .ics."""
+    """The February sitting is offered, and it drives the emails and the .ics."""
 
-    def test_page_offers_upcoming_sittings_in_pacific_time(self):
+    def test_page_offers_the_february_sitting_in_arizona_and_pacific_time(self):
         r = self.client.get('/levelup/')
-        self.assertContains(r, 'Wednesday, October 21, 2026')
-        self.assertContains(r, 'Wednesday, November 18, 2026')
+        self.assertContains(r, 'Wednesday, February 17, 2027')
         self.assertNotContains(r, 'September 16')
+        self.assertNotContains(r, 'October 21')
+        self.assertNotContains(r, 'November 18')
         self.assertNotContains(r, 'UTC')
-        self.assertContains(r, '7:00 to 9:00 am PT')
+        self.assertContains(r, '8:00 to 10:00 am Arizona time (7:00 to 9:00 am PT)')
+
+    def test_page_names_the_escape_from_saas_theme(self):
+        r = self.client.get('/levelup/')
+        self.assertContains(r, '<title>LevelUp: Escape from SaaS | Feb 17', html=False)
+        self.assertContains(r, 'Escape from SaaS: live workshop with LinkedTrust engineers')
+        self.assertContains(r, 'You pay every month for software you could own')
+
+    def test_one_sitting_reads_as_one_date(self):
+        r = self.client.get('/levelup/')
+        self.assertContains(r, '<dt>Date</dt>', html=False)
+        self.assertNotContains(r, '<dt>Dates</dt>', html=False)
+
+    def test_homepage_and_services_point_at_february(self):
+        for url in ('/', '/services/'):
+            r = self.client.get(url)
+            self.assertContains(r, 'Live workshop, Feb 17, 2027')
+            self.assertContains(r, 'Escape from SaaS')
+            self.assertNotContains(r, 'Oct 21, 2026')
 
     def test_free_for_nonprofits_only(self):
         r = self.client.get('/levelup/')
@@ -340,48 +359,53 @@ class LevelUpSessionTests(TestCase):
         self.assertContains(r, '$49')
         self.assertNotContains(r, '$100')
 
-    def test_november_is_pacific_standard_time(self):
-        self.client.post('/levelup/', payload(session='nov18'))
-        attendee = mail.outbox[1]
-        self.assertIn('Wednesday, November 18, 2026', attendee.body)
-        ics = [c for c in attendee.attachments if str(c[0]).endswith('.ics')][0][1]
-        body = ics.decode() if isinstance(ics, bytes) else ics
-        self.assertIn('DTSTART:20261118T150000Z', body)
-        self.assertIn('DTEND:20261118T170000Z', body)
-
-    def test_past_sitting_is_not_accepted(self):
-        self.client.post('/levelup/', payload(session='sep16'))
+    def test_past_sittings_are_not_accepted(self):
+        for key in ('sep16', 'oct21', 'nov18'):
+            self.client.post('/levelup/', payload(session=key))
         self.assertFalse(LevelUpRegistration.objects.exists())
 
-    def test_october_choice_drives_emails_and_calendar(self):
-        self.client.post('/levelup/', payload(session='oct21'))
+    def test_february_choice_drives_emails_and_calendar(self):
+        self.client.post('/levelup/', payload(session='feb17'))
         reg = LevelUpRegistration.objects.get()
-        self.assertEqual(reg.session, 'oct21')
+        self.assertEqual(reg.session, 'feb17')
         team, attendee = mail.outbox
-        self.assertIn('Wednesday, October 21, 2026', team.body)
-        self.assertIn('Wednesday, October 21, 2026', attendee.body)
-        self.assertIn('Oct 21', attendee.subject)
+        self.assertIn('Wednesday, February 17, 2027', team.body)
+        self.assertIn('Wednesday, February 17, 2027', attendee.body)
+        self.assertIn('Feb 17', attendee.subject)
         ics = [c for c in attendee.attachments if str(c[0]).endswith('.ics')][0][1]
         body = ics.decode() if isinstance(ics, bytes) else ics
-        self.assertIn('DTSTART:20261021T140000Z', body)
-        self.assertIn('DTEND:20261021T160000Z', body)
+        # 8am Arizona (MST, UTC-7) = 7am PST (UTC-8) = 15:00 UTC
+        self.assertIn('DTSTART:20270217T150000Z', body)
+        self.assertIn('DTEND:20270217T170000Z', body)
+        self.assertIn('SUMMARY:LevelUp: Escape from SaaS', body)
+
+    def test_february_utc_matches_arizona_and_pacific_clocks(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        from .views import LEVELUP_SESSIONS
+        start = datetime.fromisoformat(LEVELUP_SESSIONS[0]['iso_start'].replace('Z', '+00:00'))
+        end = datetime.fromisoformat(LEVELUP_SESSIONS[0]['iso_end'].replace('Z', '+00:00'))
+        self.assertEqual(start.astimezone(ZoneInfo('America/Phoenix')).strftime('%Y-%m-%d %H:%M'), '2027-02-17 08:00')
+        self.assertEqual(end.astimezone(ZoneInfo('America/Phoenix')).strftime('%H:%M'), '10:00')
+        self.assertEqual(start.astimezone(ZoneInfo('America/Los_Angeles')).strftime('%H:%M'), '07:00')
+        self.assertEqual(start.strftime('%A'), 'Wednesday')
 
     def test_thanks_page_shows_the_chosen_sitting(self):
-        self.client.post('/levelup/', payload(session='oct21'))
+        self.client.post('/levelup/', payload(session='feb17'))
         r = self.client.get('/levelup/thanks/')
-        self.assertContains(r, 'Wednesday, October 21, 2026')
-        self.assertContains(r, '/levelup/calendar/oct21.ics')
+        self.assertContains(r, 'Wednesday, February 17, 2027')
+        self.assertContains(r, '/levelup/calendar/feb17.ics')
 
     def test_ics_download_is_a_calendar_file(self):
-        r = self.client.get('/levelup/calendar/oct21.ics')
+        r = self.client.get('/levelup/calendar/feb17.ics')
         self.assertEqual(r.status_code, 200)
         self.assertIn('text/calendar', r['Content-Type'])
-        self.assertIn('levelup-oct21.ics', r['Content-Disposition'])
-        self.assertIn('DTSTART:20261021T140000Z', r.content.decode())
+        self.assertIn('levelup-feb17.ics', r['Content-Disposition'])
+        self.assertIn('DTSTART:20270217T150000Z', r.content.decode())
 
-    def test_sitting_shows_pacific_time_on_the_page(self):
+    def test_sitting_shows_arizona_and_pacific_time_on_the_page(self):
         r = self.client.get('/levelup/')
-        self.assertContains(r, 'Wednesday, October 21, 2026, 7:00 to 9:00 am PT')
+        self.assertContains(r, 'Wednesday, February 17, 2027, 8:00 to 10:00 am Arizona time (7:00 to 9:00 am PT)')
         self.assertNotContains(r, 'Pick one when you register')
 
     def test_unknown_session_rejected(self):
@@ -392,7 +416,7 @@ class LevelUpSessionTests(TestCase):
     def test_team_notification_goes_to_connect_inbox(self):
         self.client.post('/levelup/', payload())
         self.assertEqual(mail.outbox[0].to, ['connect@linkedtrust.us'])
-        self.assertIn('Wednesday, October 21, 2026', mail.outbox[0].body)
+        self.assertIn('Wednesday, February 17, 2027', mail.outbox[0].body)
 
 
 @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',

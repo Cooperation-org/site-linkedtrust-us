@@ -931,26 +931,18 @@ def services_launch_view(request):
 # LevelUp workshop registration
 # ---------------------------------------------------------------------------
 
-# Upcoming sittings, all 7 to 9am PT: 14:00 UTC on daylight time (to Nov 1 2026),
-# 15:00 UTC on standard time after.
+# Upcoming sittings. Feb 17 2027 runs 8 to 10am Arizona (MST, no daylight
+# saving) = 7 to 9am PT (PST) = 15:00 to 17:00 UTC. Past sittings stay in
+# LevelUpRegistration.SESSION_CHOICES so old registrations keep their labels.
 LEVELUP_SESSIONS = [
     {
-        'key': 'oct21',
-        'date_label': 'Wednesday, October 21, 2026',
-        'short_label': 'Oct 21',
-        'stamp': '20261021T140000Z',
-        'end_stamp': '20261021T160000Z',
-        'iso_start': '2026-10-21T14:00:00Z',
-        'iso_end': '2026-10-21T16:00:00Z',
-    },
-    {
-        'key': 'nov18',
-        'date_label': 'Wednesday, November 18, 2026',
-        'short_label': 'Nov 18',
-        'stamp': '20261118T150000Z',
-        'end_stamp': '20261118T170000Z',
-        'iso_start': '2026-11-18T15:00:00Z',
-        'iso_end': '2026-11-18T17:00:00Z',
+        'key': 'feb17',
+        'date_label': 'Wednesday, February 17, 2027',
+        'short_label': 'Feb 17',
+        'stamp': '20270217T150000Z',
+        'end_stamp': '20270217T170000Z',
+        'iso_start': '2027-02-17T15:00:00Z',
+        'iso_end': '2027-02-17T17:00:00Z',
     },
 ]
 
@@ -959,7 +951,8 @@ LEVELUP_PRICE_USD = 49
 
 LEVELUP_EVENT = {
     'name': 'LevelUp',
-    'time_label': '7:00 to 9:00 am PT',
+    'theme': 'Escape from SaaS',
+    'time_label': '8:00 to 10:00 am Arizona time (7:00 to 9:00 am PT)',
     'price': f'${LEVELUP_PRICE_USD}',
     'sessions': LEVELUP_SESSIONS,
     'date_label': ' or '.join(s['date_label'] for s in LEVELUP_SESSIONS),
@@ -1013,7 +1006,7 @@ def _levelup_calendar(session, access_url=''):
         f'DTSTAMP:{datetime.now(datetime_timezone.utc):%Y%m%dT%H%M%SZ}',
         f'DTSTART:{session["stamp"]}',
         f'DTEND:{session["end_stamp"]}',
-        f'SUMMARY:{escape("LevelUp: live build workshop")}',
+        f'SUMMARY:{escape("LevelUp: " + LEVELUP_EVENT["theme"])}',
         f'DESCRIPTION:{escape(description)}',
         f'LOCATION:{escape(location)}',
         'URL:https://linkedtrust.us/levelup/',
