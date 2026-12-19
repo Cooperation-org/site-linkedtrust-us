@@ -59,9 +59,10 @@ class LevelUpRegistrationForm(forms.ModelForm):
         error_messages={'required': 'Pick at least one date.'},
     )
     tier = forms.ChoiceField(
-        # The retired solopreneur tier stays on the model for old rows but is
-        # not offered any more.
-        choices=[c for c in LevelUpRegistration.TIER_CHOICES if c[0] != 'free_small'],
+        # The nonprofit tier is no longer offered: the page sells a $49 seat and
+        # a partner code waives it. Both retired tiers stay on the model so
+        # earlier registrations still read correctly.
+        choices=[c for c in LevelUpRegistration.TIER_CHOICES if c[0] == 'paid'],
         widget=forms.RadioSelect,
         initial='paid',
     )
@@ -152,10 +153,10 @@ class LevelUpRegistrationForm(forms.ModelForm):
         if code:
             reg.access_code = code
             reg.payment_status = 'free'
-        elif reg.tier == 'paid':
-            reg.payment_status = 'pending'
         else:
-            reg.payment_status = 'free'
+            # The paid tier is the only one the form offers, so this is the only
+            # fall-through: a seat without a code owes the $49.
+            reg.payment_status = 'pending'
         if commit:
             reg.save()
             if code:

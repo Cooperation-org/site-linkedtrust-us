@@ -321,8 +321,8 @@ class LevelUpRegistration(models.Model):
     ]
     TIER_CHOICES = [
         ('paid', '$49'),
-        ('free_nonprofit', 'Nonprofit: free'),
-        # Retired tier, kept so earlier registrations still read correctly.
+        # Retired tiers, kept so earlier registrations still read correctly.
+        ('free_nonprofit', 'Nonprofit: free (retired)'),
         ('free_small', 'Solopreneur: free (retired)'),
     ]
     PAYMENT_CHOICES = [

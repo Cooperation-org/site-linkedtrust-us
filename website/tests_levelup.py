@@ -28,7 +28,8 @@ def payload(**over):
         'help_with': 'deploy',
         'help_with_other': '',
         'wants_checkin': 'on',
-        'tier': 'free_nonprofit',
+        # The form sells one tier now: a $49 seat. A partner code waives it.
+        'tier': 'paid',
         'session': 'feb17',
         'code': '',
         'company_fax': '',
@@ -63,14 +64,14 @@ class LevelUpPageTests(TestCase):
         self.assertEqual(self.client.get('/levelup').status_code, 301)
         self.assertEqual(self.client.get('/levelup/register/').status_code, 301)
 
-    def test_free_registration_saves_and_emails(self):
+    def test_registration_saves_and_emails(self):
         r = self.client.post('/levelup/', payload())
         self.assertRedirects(r, '/levelup/thanks/', fetch_redirect_response=False)
         reg = LevelUpRegistration.objects.get()
         self.assertEqual(reg.help_with, 'deploy,scale')
         self.assertEqual(reg.help_with_labels(), ['Deployment, infrastructure and DevOps', 'Reliability and scalability'])
         self.assertTrue(reg.wants_checkin)
-        self.assertEqual(reg.payment_status, 'free')
+        self.assertEqual(reg.payment_status, 'pending')
         self.assertEqual(len(mail.outbox), 2)
         team, attendee = mail.outbox
         self.assertEqual(team.to, ['team@example.org'])
@@ -135,10 +136,16 @@ class LevelUpPageTests(TestCase):
     @override_settings(LEVELUP_STRIPE_BUY_BUTTON_ID='buy_btn_test',
                        LEVELUP_STRIPE_PUBLISHABLE_KEY='pk_live_test')
     def test_no_buy_button_for_a_free_seat(self):
-        self.client.post('/levelup/', payload(tier='free_nonprofit'))
+        code = LevelUpAccessCode.objects.create(code='builders', label='Partner')
+        self.client.post('/levelup/', payload(tier='paid', code=code.code))
         r = self.client.get('/levelup/thanks/')
         self.assertNotContains(r, 'buy-button-id')
         self.assertNotContains(r, 'buy-button.js')
+        # The seat is free because the code was accepted, not because the
+        # registration never happened.
+        registration = LevelUpRegistration.objects.get()
+        self.assertEqual(registration.payment_status, 'free')
+        self.assertEqual(registration.access_code, code)
 
     def test_paid_query_parameter_cannot_spoof_payment(self):
         self.client.post('/levelup/', payload(tier='paid'))
@@ -232,7 +239,7 @@ class LevelUpPageTests(TestCase):
     def test_access_email_includes_link_and_updates_calendar(self):
         registration = LevelUpRegistration.objects.create(
             name='Ada Example', email='ada@example.org', organization='Ada Labs',
-            help_with='deploy', goal='Ship it', tier='free_nonprofit', payment_status='free',
+            help_with='deploy', goal='Ship it', tier='paid', payment_status='free',
         )
         self.assertTrue(_levelup_send_access(registration, 'https://meet.example.org/private-room'))
         registration.refresh_from_db()
@@ -344,13 +351,22 @@ class LevelUpSessionTests(TestCase):
             self.assertContains(r, 'Escape from SaaS')
             self.assertNotContains(r, 'Oct 21, 2026')
 
-    def test_free_for_nonprofits_only(self):
+    def test_the_nonprofit_free_statement_is_gone(self):
         r = self.client.get('/levelup/')
         self.assertContains(r, 'Cost: $49')
-        self.assertContains(r, 'Free for nonprofits.')
+        self.assertContains(r, 'Free with a partner code.')
+        self.assertNotContains(r, 'free for nonprofits')
+        self.assertNotContains(r, 'Free for nonprofits')
         self.assertNotContains(r, 'olopreneur')
         self.assertNotContains(r, 'under 10')
         self.assertNotContains(r, 'employees')
+
+    def test_the_form_offers_one_paid_tier_and_a_code(self):
+        html = self.client.get('/levelup/').content.decode()
+        self.assertIn('value="paid"', html)
+        self.assertNotIn('value="free_nonprofit"', html)
+        self.assertNotIn('Nonprofit: free', html)
+        self.assertIn('Access code', html)
 
     def test_page_leads_with_production(self):
         r = self.client.get('/levelup/')

@@ -2,9 +2,9 @@
 {% load static %}
 
 {% block title %}LevelUp: {{ event.theme }} | {{ event.short_dates }}{% endblock %}
-{% block meta_description %}Two hours, live, with engineers who ship. Bring the build that is not in production yet and leave with it moving. Free for nonprofits.{% endblock %}
+{% block meta_description %}Two hours, live, with engineers who ship. Bring the build that is not in production yet and leave with it moving. Free with a partner code.{% endblock %}
 {% block og_title %}LevelUp: {{ event.theme }}. {{ event.short_dates }}, 8 to 10am Arizona, 7 to 9am PT{% endblock %}
-{% block og_description %}A live build workshop with LinkedTrust engineers. Bring what is stuck, leave with it moving. Free for nonprofits.{% endblock %}
+{% block og_description %}A live build workshop with LinkedTrust engineers. Bring what is stuck, leave with it moving. Free with a partner code.{% endblock %}
 {% block og_image %}https://linkedtrust.us{% static 'img/levelup/levelup-banner-1200x627.png' %}{% endblock %}
 {% block og_image_height %}627{% endblock %}
 {% block og_image_alt %}LevelUp: {{ event.theme }}, live workshop with LinkedTrust engineers, {{ event.date_label }}, {{ event.time_label }}{% endblock %}
@@ -28,8 +28,7 @@
       "location": { "@type": "VirtualLocation", "url": "https://linkedtrust.us/levelup/" },
       "organizer": { "@id": "https://linkedtrust.us/#org" },
       "offers": [
-        { "@type": "Offer", "price": "0", "priceCurrency": "USD", "url": "https://linkedtrust.us/levelup/", "availability": "https://schema.org/InStock", "description": "Free for nonprofits" },
-        { "@type": "Offer", "price": "49", "priceCurrency": "USD", "url": "https://linkedtrust.us/levelup/", "availability": "https://schema.org/InStock" }
+        { "@type": "Offer", "price": "49", "priceCurrency": "USD", "url": "https://linkedtrust.us/levelup/", "availability": "https://schema.org/InStock", "description": "$49 a seat. A partner code waives it." }
       ]
     }{% if not forloop.last %},{% endif %}{% endfor %}
   ]
@@ -421,7 +420,7 @@ fieldset.lu-field { border: 0; padding: 0; margin-inline: 0; }
             <div><dt>{% if event.sessions|length > 1 %}Dates{% else %}Date{% endif %}</dt><dd>{% for s in event.sessions %}{{ s.date_label }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</dd></div>
             <div><dt>Time</dt><dd>{{ event.time_label }}</dd></div>
             <div><dt>Where</dt><dd>Online<br>small breakout rooms</dd></div>
-            <div><dt>Cost</dt><dd>{{ event.price }}<br>free for nonprofits</dd></div>
+            <div><dt>Cost</dt><dd>{{ event.price }}<br>free with a partner code</dd></div>
         </dl>
         <div class="lu-hero-cta">
             <a href="#register" class="btn btn-gradient">Save my seat</a>
@@ -463,7 +462,7 @@ fieldset.lu-field { border: 0; padding: 0; margin-inline: 0; }
 
         <section aria-labelledby="lu-cost">
             <h2 id="lu-cost">Cost: {{ event.price }}</h2>
-            <p>Free for nonprofits.</p>
+            <p>Free with a partner code.</p>
         </section>
 
         <section aria-labelledby="lu-share-title">
@@ -632,10 +631,12 @@ fieldset.lu-field { border: 0; padding: 0; margin-inline: 0; }
     var codeIsGood = false;
 
     function render() {
-        var tier = form.querySelector('input[name="tier"]:checked');
-        var free = codeIsGood || !tier || tier.value !== 'paid';
-        price.querySelector('strong').textContent = free ? 'Free' : paidPrice;
-        price.classList.toggle('is-free', free);
+        // A partner code is the only way to a free seat, and the server checks
+        // it again on submit. Until the server says the code is good, the seat
+        // is shown at the $49 price: a throttled or failed check must not show
+        // a price the server will not honour.
+        price.querySelector('strong').textContent = codeIsGood ? 'Free' : paidPrice;
+        price.classList.toggle('is-free', codeIsGood);
     }
 
     form.querySelectorAll('input[name="tier"]').forEach(function (input) {
