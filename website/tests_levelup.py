@@ -28,7 +28,7 @@ def payload(**over):
         'help_with': 'deploy',
         'help_with_other': '',
         'wants_checkin': 'on',
-        # The form sells one tier now: a $49 seat. A partner code waives it.
+        # The form sells one tier now: a $49 seat. An access code waives it.
         'tier': 'paid',
         'session': 'feb17',
         'code': '',
@@ -354,9 +354,10 @@ class LevelUpSessionTests(TestCase):
     def test_the_nonprofit_free_statement_is_gone(self):
         r = self.client.get('/levelup/')
         self.assertContains(r, 'Cost: $49')
-        self.assertContains(r, 'Free with a partner code.')
         self.assertNotContains(r, 'free for nonprofits')
         self.assertNotContains(r, 'Free for nonprofits')
+        self.assertNotContains(r, 'partner code')
+        self.assertNotContains(r, 'Partner code')
         self.assertNotContains(r, 'olopreneur')
         self.assertNotContains(r, 'under 10')
         self.assertNotContains(r, 'employees')
